@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101322"><title>ALI GAMES — 3D Mini City</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c1020;color:#f5f7ff;font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+header{max-width:1100px;margin:auto;padding:16px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px}.logo{font-size:22px;font-weight:950;letter-spacing:2px}.logo span{color:#61e8d4}.tag{color:#9da9c5;font-size:12px}
+main{max-width:1100px;margin:auto;padding:0 18px 30px}.hero{display:flex;justify-content:space-between;align-items:end;gap:16px;margin:14px 0}.hero h1{font-size:clamp(28px,5vw,45px);line-height:1.05;margin:0 0 8px}.hero p{color:#a7b2cc;margin:0}.stats{display:flex;gap:8px;flex-wrap:wrap}.stat{background:#1b2340;border:1px solid #303b5e;border-radius:13px;padding:9px 12px;min-width:90px}.stat small{display:block;color:#a7b2cc;font-size:11px}.stat b{font-size:18px}
+.layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(240px,.75fr);gap:14px}.panel{background:linear-gradient(145deg,#1b2340,#131a2d);border:1px solid #303b5e;border-radius:18px;padding:14px}.panel h2{font-size:17px;margin:0 0 10px}
+#scene{height:440px;width:100%;display:block;border-radius:13px;background:linear-gradient(#76c8ed,#c5e8e1 60%,#8ecb8c 60%);touch-action:none}
+.scene-note{color:#9eabc7;font-size:11px;margin:8px 2px 0}.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:11px}.btn{border:1px solid #3b496f;background:#263253;color:#fff;padding:12px 8px;border-radius:12px;font-weight:800}.btn.primary{background:linear-gradient(100deg,#5de2ce,#9583ff);color:#11172a;border:0}.btn:disabled{opacity:.4}
+.side{display:flex;flex-direction:column;gap:14px}.leader{display:flex;gap:9px;padding:8px 0;border-bottom:1px solid #303b5e}.leader:last-child{border:0}.leader span:nth-child(2){flex:1}.gold{color:#ffd166;font-weight:900}input{width:100%;background:#0d1426;border:1px solid #3b496f;border-radius:10px;color:white;padding:10px;margin:5px 0 9px}.hint{font-size:12px;color:#a7b2cc;line-height:1.5}.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#f5f7ff;color:#11172a;padding:10px 15px;border-radius:12px;font-weight:800;opacity:0;transition:.2s;pointer-events:none}.toast.show{opacity:1}
+footer{text-align:center;color:#7784a5;font-size:11px;padding:20px}
+@media(max-width:760px){header{padding:13px}.tag{display:none}main{padding:0 12px 24px}.hero{display:block}.stats{margin-top:12px}.layout{grid-template-columns:1fr}#scene{height:390px}.controls{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:370px){#scene{height:330px}.stat{flex:1;min-width:0}}
+</style>
+</head>
+<body>
+<header><div><div class="logo">ALI <span>GAMES</span></div><div class="tag">BUILD YOUR WORLD</div></div><div class="tag">3D MINI CITY · BETA</div></header>
+<main>
+<section class="hero"><div><h1>Твой город.<br><span style="color:#61e8d4">Твой мир в 3D.</span></h1><p>Строй, развивайся и смотри на город с разных сторон.</p></div><div class="stats"><div class="stat"><small>💰 МОНЕТЫ</small><b id="coins">250</b></div><div class="stat"><small>🏙️ УРОВЕНЬ</small><b id="level">1</b></div><div class="stat"><small>⭐ ОЧКИ</small><b id="points">0</b></div></div></section>
+<div class="layout">
+<section class="panel"><h2>🌆 3D-город</h2><canvas id="scene" aria-label="Трёхмерный изометрический город"></canvas>
+<div class="controls">
+<button class="btn primary" id="house">🏠 Построить дом · 50</button><button class="btn" id="shop">🏪 Магазин · 100</button><button class="btn" id="park">🌳 Парк · 75</button><button class="btn" id="collect">💸 Собрать доход</button><button class="btn" id="upgrade">⬆️ Улучшить · 150</button><button class="btn" id="rotate">🔄 Повернуть город</button>
+</div><p class="scene-note">Управление: перетаскивай сцену пальцем или мышкой, чтобы вращать вид. Нажми «Повернуть город» для смены ракурса.</p></section>
+<aside class="side">
+<section class="panel"><h2>🏆 Таблица лидеров</h2><div id="leaders"></div><p class="hint">Пока это локальный рейтинг на данном устройстве. Общий онлайн-рейтинг подключается отдельно.</p></section>
+<section class="panel"><h2>👤 Профиль</h2><label class="hint">Имя игрока</label><input id="player" maxlength="16" placeholder="Твоё имя"><button class="btn primary" style="width:100%" id="saveName">Сохранить имя</button></section>
+<section class="panel"><h2>🎮 Как играть</h2><p class="hint">Строй здания на свободных клетках, собирай доход и улучшай город. Поворот камеры работает касанием или мышью. Игра адаптирована для телефона.</p></section>
+</aside></div></main><footer>ALI GAMES © 2026 · 3D browser game</footer><div class="toast" id="toast"></div>
+<script>
+const defaults={coins:250,points:0,level:1,buildings:[],name:"Игрок"};
+let s;try{s={...defaults,...JSON.parse(localStorage.getItem('ali3d-save')||'{}')}}catch(e){s={...defaults}}
+const $=id=>document.getElementById(id), canvas=$('scene'),ctx=canvas.getContext('2d');
+const defs={house:{emoji:'🏠',cost:50,pts:10,label:'Дом',color:'#e8a66f'},shop:{emoji:'🏪',cost:100,pts:25,label:'Магазин',color:'#e8d078'},park:{emoji:'🌳',cost:75,pts:15,label:'Парк',color:'#75bf83'}};
+let angle=-0.55,drag=null;
+function save(){localStorage.setItem('ali3d-save',JSON.stringify(s));render()}
+function toast(t){$('toast').textContent=t;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),1500)}
+function resize(){let r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(r.width*d);canvas.height=Math.round(r.height*d);ctx.setTransform(d,0,0,d,0,0);draw()}
+function project(x,y,z=0){let a=angle,xx=x*Math.cos(a)-y*Math.sin(a),yy=x*Math.sin(a)+y*Math.cos(a);let w=canvas.clientWidth,h=canvas.clientHeight;return [w/2+xx*34-yy*34,h*.62+(xx+yy)*17-z]}
+function poly(points,fill,stroke){ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke()}}
+function cube(x,y,height,color){let top=project(x,y,height),right=project(x+1,y,height),back=project(x+1,y+1,height),left=project(x,y+1,height),r0=project(x+1,y,0),b0=project(x+1,y+1,0),l0=project(x,y+1,0);
+poly([left,back,b0,l0],shade(color,.68),'#34465b');poly([right,back,b0,r0],shade(color,.82),'#34465b');poly([top,right,back,left],color,'#34465b');
+let win=project(x+.25,y+.12,height*.55);ctx.fillStyle='#bcecff';ctx.fillRect(win[0]-3,win[1]-3,6,6);
+}
+function shade(hex,f){let n=parseInt(hex.slice(1),16),r=Math.min(255,Math.round((n>>16)*f)),g=Math.min(255,Math.round(((n>>8)&255)*f)),b=Math.min(255,Math.round((n&255)*f));return `rgb(${r},${g},${b})`}
+function draw(){let w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;ctx.clearRect(0,0,w,h);
+let ground=[];for(let y=0;y<6;y++)for(let x=0;x<6;x++){let p=[project(x,y),project(x+1,y),project(x+1,y+1),project(x,y+1)];ground.push({x,y,p})}
+ground.forEach((g,i)=>poly(g.p,(g.x+g.y)%2?'#a6d78f':'#9bce86','#8bbd7b'));
+for(let i=0;i<6;i++){let p=project(i,3.0,.4);ctx.strokeStyle='#c5cbd0';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(...project(i,3));ctx.lineTo(...project(i+1,3));ctx.stroke()}
+s.buildings.forEach((b,i)=>{let x=b.x,y=b.y;if(b.type==='park'){let p=project(x+.5,y+.5,15);ctx.font='27px system-ui';ctx.textAlign='center';ctx.fillText('🌳',p[0],p[1]+8)}else cube(x,y,b.type==='shop'?54:42,defs[b.type].color)});
+ctx.fillStyle='#233b4e';ctx.font='bold 11px system-ui';ctx.textAlign='center';let label=project(2.8,6.1,0);ctx.fillText('ALI CITY',label[0],label[1]+8);
+}
+function render(){ $('coins').textContent=s.coins;$('level').textContent=s.level;$('points').textContent=s.points;$('player').value=s.name;
+let fake=[{name:s.name,points:s.points},{name:'PixelMaster',points:180},{name:'CityFox',points:125},{name:'NovaPlay',points:90}].sort((a,b)=>b.points-a.points);
+$('leaders').innerHTML=fake.map((p,i)=>`<div class="leader"><b>${['🥇','🥈','🥉','4.'][i]}</b><span>${esc(p.name)}</span><span class="gold">${p.points} ⭐</span></div>`).join('');draw()}
+function esc(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function build(type){if(s.buildings.length>=18)return toast('Город уже заполнен!');let d=defs[type];if(s.coins<d.cost)return toast('Не хватает монет!');let used=new Set(s.buildings.map(b=>b.x+','+b.y)),spots=[];for(let y=0;y<6;y++)for(let x=0;x<6;x++)if(!(x===2||x===3)&&!used.has(x+','+y))spots.push({x,y});if(!spots.length)return toast('Нет свободных участков!');let p=spots[Math.floor(Math.random()*spots.length)];s.coins-=d.cost;s.points+=d.pts;s.buildings.push({...p,type});s.level=Math.floor(s.buildings.length/3)+1;save();toast(d.label+' построен!')}
+$('house').onclick=()=>build('house');$('shop').onclick=()=>build('shop');$('park').onclick=()=>build('park');
+$('collect').onclick=()=>{let income=s.buildings.reduce((n,b)=>n+(b.type==='shop'?35:b.type==='house'?15:10),0);if(!income)return toast('Сначала построй здания!');s.coins+=income;s.points+=Math.floor(income/5);save();toast('+'+income+' монет!')};
+$('upgrade').onclick=()=>{if(s.coins<150)return toast('Нужно 150 монет!');s.coins-=150;s.level++;s.points+=50;save();toast('Уровень повышен!')};
+$('rotate').onclick=()=>{angle+=Math.PI/3;draw()};
+$('saveName').onclick=()=>{let n=$('player').value.trim();if(n){s.name=n.slice(0,16);save();toast('Имя сохранено')}};
+canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,angle}});
+canvas.addEventListener('pointermove',e=>{if(!drag)return;angle=drag.angle+(e.clientX-drag.x)*.012;draw()});
+['pointerup','pointercancel','pointerleave'].forEach(ev=>canvas.addEventListener(ev,()=>drag=null));
+window.addEventListener('resize',resize);resize();render();
+</script></body></html>
